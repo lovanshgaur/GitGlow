@@ -12,7 +12,9 @@ const sampleUser = "octocat";
 // init
 async function init() {
   const data = await fetchData(sampleUser);
+  const repoData = await fetchRepos(sampleUser);
   console.log(data);
+  console.log(repoData);
 }
 
 // Utility
@@ -21,26 +23,24 @@ function cacheValidator(cacheKey) {
   if (!cache) {
     return null;
   }
-  console.log("fetched from cache");
+  console.log(cacheKey, "fetched from cache");
   return cache;
 }
 
 // fetch userdata
 async function fetchData(username) {
-// checking cache
   let data;
+  // checking cache
   let cacheKey = username.trim().toLowerCase();
   data = cacheValidator(cacheKey);
   if (data) {
     return data;
   }
-
+  // new fetch
   const result = await glowFetch(
     `${baseURL}${encodeURIComponent(username.trim())}`
   );
-  if (!result) {
-    return null;
-  }
+  if (!result) return null;
   data = {
     login: result.login,
     avatar: result.avatar_url,
@@ -63,6 +63,45 @@ async function fetchData(username) {
   const key = `gitglow:${cacheKey}`;
   localStorage.setItem(key, JSON.stringify(data));
   return data;
+}
+// fetch user repos
+async function fetchRepos(username) {
+  const allRepo = `?per_page=100`;
+  const sortRepo = `sort=pushed`;
+  let repoData;
+  // checking cache
+  let cacheKey = `repos:${username.trim().toLowerCase()}`;
+  repoData = cacheValidator(cacheKey);
+  if (repoData) {
+    return repoData;
+  }
+  // new fetch
+  const result = await glowFetch(
+    `${baseURL}${encodeURIComponent(username.trim())}/repos`
+  );
+  if (!result) return null;
+  repoData = [];
+  result.forEach((repo) => {
+    let repoObj = {
+      name: repo.name,
+      description: repo.description,
+      html_url: repo.html_url || null,
+      homepage: repo.homepage || null,
+      language: repo.language,
+      stargazers_count: repo.stargazers_count,
+      fork: repo.fork,
+      forks_count: repo.forks_count,
+      pushed_at: repo.pushed_at,
+      topics: repo.topics,
+      archived: repo.archived,
+      created_at: repo.created_at
+    };
+    repoData.push(repoObj);
+  });
+  console.log("repos fetched from api");
+  const key = `gitglow:${cacheKey}`;
+  localStorage.setItem(key, JSON.stringify(repoData));
+  return repoData;
 }
 window.addEventListener("DOMContentLoaded", () => {
   init();
