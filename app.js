@@ -2,6 +2,7 @@
 
 import cacheChecker from "./scripts/cacheChecker.js";
 import glowFetch from "./scripts/Fetch.js";
+import { renderUserData, renderRepoData } from "./scripts/Render.js";
 
 // Import Functions
 
@@ -11,10 +12,14 @@ const sampleUser = "octocat";
 
 // init
 async function init() {
-  const data = await fetchData(sampleUser);
+  const userData = await fetchData(sampleUser);
+  if (userData) {
+    renderUserData(userData);
+  }
   const repoData = await fetchRepos(sampleUser);
-  console.log(data);
-  console.log(repoData);
+  if (repoData) {
+    renderRepoData(repoData);
+  }
 }
 
 // Utility
@@ -66,7 +71,7 @@ async function fetchData(username) {
 }
 // fetch user repos
 async function fetchRepos(username) {
-  const allRepo = `?per_page=100`;
+  const allRepo = `per_page=100`;
   const sortRepo = `sort=pushed`;
   let repoData;
   // checking cache
@@ -103,6 +108,7 @@ async function fetchRepos(username) {
   localStorage.setItem(key, JSON.stringify(repoData));
   return repoData;
 }
+
 window.addEventListener("DOMContentLoaded", () => {
   init();
 });
